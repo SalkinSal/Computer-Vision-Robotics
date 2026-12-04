@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 import yaml
 from matplotlib import pyplot as plt
-
+from main import MAIN_CONFIG_PATH
 
 class AcuroDetectorUtil:
     """Detect and annotate ArUco marker positions and orientations.
@@ -43,7 +43,7 @@ class AcuroDetectorUtil:
         if marker_size <= 0:
             raise ValueError("marker_size must be positive")
 
-        with open(r"../../configs/main_config.yaml", 'r') as stream:
+        with open(MAIN_CONFIG_PATH, 'r') as stream:
             camera_intrinsics = yaml.safe_load(stream)['camera']['camera_intrinsics']
         # print(camera_intrinsics)
         self.camera_matrix = np.array(camera_intrinsics["camera_matrix"]["data"]).reshape((3,3))
