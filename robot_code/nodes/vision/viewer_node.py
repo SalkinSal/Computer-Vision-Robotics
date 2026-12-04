@@ -3,12 +3,13 @@ from nodes.node import Node
 from utils.vision.camera.frame_buffer import FrameBuffer
 from utils.vision.camera.jpeg_encoder import JPEGEncoder
 from utils.vision.camera.mjpeg_server import MJPEGServer
+from utils.vision.acuro_detector_util import AcuroDetectorUtil
 
 
 class ViewerNode(Node):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
+        self._acuro = AcuroDetectorUtil(marker_size=5)
         self._buffer = FrameBuffer()
         self._encoder = JPEGEncoder(quality=80)
         self._server = MJPEGServer(self._buffer)
@@ -24,6 +25,8 @@ class ViewerNode(Node):
             return
 
         timestamp, frame, fps = messages[0]
+
+        frame = self._acuro.mark_detectors(frame)
 
         encoded = self._encoder.encode(frame)
 
