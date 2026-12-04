@@ -67,66 +67,110 @@ class AcuroDetectorUtil:
         )
 
     def _detect(self, img: np.ndarray):
-        if img is None or img.ndim not in (2, 3):
-            raise ValueError("img must be a grayscale or BGR image")
-        if img.ndim == 3 and img.shape[2] != 3:
-            raise ValueError("img must be a grayscale or 3-channel BGR image")
+        frame, camera_matrix, distortion = self._prepare_image(img)
 
-        if self.undistort:
-            height, width = img.shape[:2]
-            new_camera_matrix, _ = cv2.getOptimalNewCameraMatrix(
-                self.camera_matrix,
-                self.distortion_coefficients,
-                (width, height),
-                alpha=0,
-                newImgSize=(width, height),
-            )
-            frame = cv2.undistort(
-                img,
-                self.camera_matrix,
-                self.distortion_coefficients,
-                None,
-                new_camera_matrix,
-            )
-            camera_matrix = new_camera_matrix
-            distortion = np.zeros_like(self.distortion_coefficients)
-        else:
-            frame = img.copy()
-            camera_matrix = self.camera_matrix
-            distortion = self.distortion_coefficients
+        gray = self._to_grayscale(frame)
 
-        gray = (
-            frame
-            if frame.ndim == 2
-            else cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        corners, ids, _ = self._detector.detectMarkers(gray)
+
+        markers = self._estimate_poses(
+            corners, ids, camera_matrix, distortion
         )
-        corners, ids, _rejected = self._detector.detectMarkers(gray)
+
+        return frame, markers, camera_matrix, distortion
+
+    def _prepare_image(self, img: np.ndarray):
+        if not self.undistort:
+            return (
+                img.copy(),
+                self.camera_matrix,
+                self.distortion_coefficients,
+            )
+
+        height, width = img.shape[:2]
+
+        new_camera_matrix, _ = cv2.getOptimalNewCameraMatrix(
+            self.camera_matrix,
+            self.distortion_coefficients,
+            (width, height),
+            alpha=0,
+            newImgSize=(width, height),
+        )
+
+        frame = cv2.undistort(
+            img,
+            self.camera_matrix,
+            self.distortion_coefficients,
+            None,
+            new_camera_matrix,
+        )
+
+        distortion = np.zeros_like(self.distortion_coefficients)
+
+        return frame, new_camera_matrix, distortion
+
+    @staticmethod
+    def _to_grayscale(frame: np.ndarray) -> np.ndarray:
+        if frame.ndim == 2:
+            return frame
+
+        return cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+    def _estimate_poses(
+        self,
+        corners,
+        ids,
+        camera_matrix: np.ndarray,
+        distortion: np.ndarray,
+    ) -> list[dict]:
+        if ids is None:
+            return []
 
         markers = []
-        if ids is not None:
-            for marker_id, marker_corners in zip(ids.flatten(), corners):
-                pixel_corners = np.asarray(marker_corners, dtype=np.float32).reshape(4, 2)
-                success, rvec, tvec = cv2.solvePnP(
-                    self._object_corners,
-                    pixel_corners,
-                    camera_matrix,
-                    distortion,
-                    flags=cv2.SOLVEPNP_IPPE_SQUARE,
-                )
-                if not success:
-                    continue
 
-                markers.append(
-                    {
-                        "id": int(marker_id),
-                        "center": pixel_corners.mean(axis=0),
-                        "corners": pixel_corners,
-                        "position": tvec.flatten(),
-                        "rotation": rvec.flatten(),
-                        "rotation_matrix": cv2.Rodrigues(rvec)[0],
-                    }
-                )
-        return frame, markers, camera_matrix, distortion
+        for marker_id, marker_corners in zip(ids.flatten(), corners):
+            marker = self._estimate_pose(
+                marker_id,
+                marker_corners,
+                camera_matrix,
+                distortion,
+            )
+
+            if marker is not None:
+                markers.append(marker)
+
+        return markers
+
+    def _estimate_pose(
+        self,
+        marker_id: int,
+        marker_corners: np.ndarray,
+        camera_matrix: np.ndarray,
+        distortion: np.ndarray,
+    ) -> dict | None:
+        pixel_corners = np.asarray(
+            marker_corners, dtype=np.float32
+        ).reshape(4, 2)
+
+        success, rvec, tvec = cv2.solvePnP(
+            self._object_corners,
+            pixel_corners,
+            camera_matrix,
+            distortion,
+            flags=cv2.SOLVEPNP_IPPE_SQUARE,
+        )
+
+        if not success:
+            return None
+
+        return {
+            "id": int(marker_id),
+            "center": pixel_corners.mean(axis=0),
+            "corners": pixel_corners,
+            "position": tvec.flatten(),
+            "rotation": rvec.flatten(),
+            "rotation_matrix": cv2.Rodrigues(rvec)[0],
+        }
 
     def find_detectors(self, img: np.ndarray) -> list[dict]:
         """Find markers and return IDs, pixel centers, corners, and 3D poses.
