@@ -28,7 +28,7 @@ include:
 
   # CUSTOM NODES
   # Add your own nodes below
-
+  - viewer
   - input
   - camera
 

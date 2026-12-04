@@ -1,43 +1,81 @@
-from multiprocessing import Queue
 import cv2
-import zmq
+import threading
 
+from flask import Flask, Response
+from werkzeug.serving import make_server
 from nodes.node import Node
-from utils.config_utils import Struct
 
 
 class ViewerNode(Node):
     def __init__(
         self,
-        name: str,
-        main_config: Struct,
-        node_config: Struct,
-        own_queue: Queue,
-        sys_queue: Queue,
-        send_queues: dict,
-        topic_configs: dict,
+        name,
+        main_config,
+        node_config,
+        own_queue,
+        sys_queue,
+        send_queues,
+        topic_configs,
     ):
         super().__init__(
             name=name,
             main_config=main_config,
             node_config=node_config,
-            sys_queue=sys_queue,
             own_queue=own_queue,
+            sys_queue=sys_queue,
             send_queues=send_queues,
             topic_configs=topic_configs,
         )
 
-        self.context = None
-        self.publisher = None
+        self.app = Flask(__name__)
+        self.latest_frame = None
+        self.frame_id = 0
+        self.frame_condition = threading.Condition()
+        self.server = None
+        self.server_thread = None
+
+        self.app.add_url_rule(
+            "/video",
+            "video",
+            self.video_feed,
+        )
+
+    def video_feed(self):
+        return Response(
+            self.generate_frames(),
+            mimetype="multipart/x-mixed-replace; boundary=frame",
+        )
+
+    def generate_frames(self):
+        last_id = -1
+
+        while self.running:
+            with self.frame_condition:
+                self.frame_condition.wait_for(
+                    lambda: (
+                        self.frame_id != last_id
+                        or not self.running
+                    ),
+                    timeout=1.0,
+                )
+
+                if not self.running:
+                    break
+
+                frame = self.latest_frame
+                last_id = self.frame_id
+
+            if frame is None:
+                continue
+
+            yield (
+                b"--frame\r\n"
+                b"Content-Type: image/jpeg\r\n\r\n"
+                + frame
+                + b"\r\n"
+            )
 
     def run_step(self):
-        # Initialize inside the node process
-        if self.publisher is None:
-            self.context = zmq.Context()
-            self.publisher = self.context.socket(zmq.PUB)
-            self.publisher.setsockopt(zmq.SNDHWM, 2)
-            self.publisher.bind("tcp://0.0.0.0:5555")
-
         messages = self.read_topic(
             topic_name="camera_capture",
             max_msgs=1,
@@ -47,22 +85,47 @@ class ViewerNode(Node):
         if messages is None:
             return
 
-        timestamp, img, cam_fps = messages[0]
+        timestamp, frame, fps = messages[0]
 
-        # Convert RGB to BGR for OpenCV
-        img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
-
-        # Compress image
         success, encoded = cv2.imencode(
-            ".jpg", img,
+            ".jpg",
+            frame,
             [cv2.IMWRITE_JPEG_QUALITY, 80],
         )
 
         if success:
-            try:
-                self.publisher.send(
-                    encoded.tobytes(),
-                    flags=zmq.NOBLOCK,
-                )
-            except zmq.Again:
-                pass  # Drop frame rather than block the node
+            with self.frame_condition:
+                self.latest_frame = encoded.tobytes()
+                self.frame_id += 1
+                self.frame_condition.notify_all()
+
+    def run(self):
+        self.running = True
+
+        self.server = make_server(
+            "0.0.0.0",
+            8080,
+            self.app,
+            threaded=True,
+        )
+
+        self.server_thread = threading.Thread(
+            target=self.server.serve_forever,
+            daemon=True,
+        )
+        self.server_thread.start()
+
+        super().run()
+
+    def shut_down(self):
+        self.running = False
+
+        with self.frame_condition:
+            self.frame_condition.notify_all()
+
+        if self.server is not None:
+            self.server.shutdown()
+            self.server.server_close()
+            self.server_thread.join()
+
+        super().shut_down()
