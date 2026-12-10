@@ -83,3 +83,8 @@ class ViewerNode(Node):
         timestamp = int(time.time())
 
         topic_package = self._convert_markers(markers,timestamp)
+
+        self.publish_to_topic(
+            topic_name="landmark_poses",
+            msg=topic_package
+        )

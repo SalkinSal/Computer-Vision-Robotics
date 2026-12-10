@@ -98,7 +98,7 @@ nodes:
     class_name: ViewerNode
     queues: []
     topics:
-      pubs: []
+      pubs: ["landmark_poses"]
       subs: ["camera_capture"]
 
 
