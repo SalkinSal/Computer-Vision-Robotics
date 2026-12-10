@@ -25,8 +25,9 @@ class ViewerNode(Node):
             return
 
         timestamp, frame, fps = messages[0]
-
-        frame = self._acuro.mark_detectors(frame)
+        frame, markers, camera_matrix, distortion = self._acuro.detect(frame)
+        self._publish_markers(markers=markers)
+        frame = self._acuro.mark_detectors(frame, markers, camera_matrix, distortion)
 
         encoded = self._encoder.encode(frame)
 
@@ -50,3 +51,6 @@ class ViewerNode(Node):
         self.running = False
         self._stop_streaming()
         super().shut_down()
+
+    def _publish_markers(self,markers):
+        pass

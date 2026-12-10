@@ -66,7 +66,7 @@ class AcuroDetectorUtil:
             dtype=np.float32,
         )
 
-    def _detect(self, img: np.ndarray):
+    def detect(self, img: np.ndarray):
         frame, camera_matrix, distortion = self._prepare_image(img)
 
         gray = self._to_grayscale(frame)
@@ -172,26 +172,13 @@ class AcuroDetectorUtil:
             "rotation_matrix": cv2.Rodrigues(rvec)[0],
         }
 
-    def find_detectors(self, img: np.ndarray) -> list[dict]:
-        """Find markers and return IDs, pixel centers, corners, and 3D poses.
-
-        Each result contains ``position`` (x, y, z), ``rotation``
-        (Rodrigues vector), and ``rotation_matrix`` (3x3), all relative
-        to the camera. Returns an empty list if no markers are found.
-
-        ``center`` and ``corners`` are pixel locations in the *undistorted*
-        image when ``undistort=True``.
-        """
-        _frame, markers, _camera_matrix, _distortion = self._detect(img)
-        return markers
-
-    def mark_detectors(self, img: np.ndarray) -> np.ndarray:
+    def mark_detectors(self, frame, markers, camera_matrix, distortion) -> np.ndarray:
         """Return a copy of the image with marker outlines, IDs, and axes.
 
         If ``undistort=True``, the returned annotated image is undistorted.
         The original image is never modified.
         """
-        frame, markers, camera_matrix, distortion = self._detect(img)
+
         annotated = (
             cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
             if frame.ndim == 2
@@ -215,8 +202,9 @@ class AcuroDetectorUtil:
         return annotated
 
 if __name__ == '__main__':
-    img = cv2.imread(r"1.jpg")
+    img: np.ndarray = cv2.imread(r"1.jpg")
     detector = AcuroDetectorUtil()
-    new_img = detector.mark_detectors(img)
+    frame, markers, camera_matrix, distortion = detector.detect(img)
+    new_img = detector.mark_detectors(frame, markers, camera_matrix, distortion)
     plt.imshow(cv2.cvtColor(new_img, cv2.COLOR_BGR2RGB))
     plt.savefig("1_marked.jpg")
