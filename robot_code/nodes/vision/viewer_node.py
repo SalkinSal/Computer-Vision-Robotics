@@ -1,3 +1,8 @@
+import time
+
+import numpy as np
+from typing import List,Dict
+
 from nodes.node import Node
 
 from utils.vision.camera.frame_buffer import FrameBuffer
@@ -52,5 +57,29 @@ class ViewerNode(Node):
         self._stop_streaming()
         super().shut_down()
 
-    def _publish_markers(self,markers):
-        pass
+
+    def _convert_markers(self,markers: List[dict], timestamp: int) -> np.ndarray:
+        dtype = np.dtype([
+            ("timestamp", "int"),
+            ("count", "int"),
+            ("ids", "int", (550,)),
+            ("positions", "float64", (550, 2)),
+            ("errors", "float64", (550, 3)),
+        ])
+
+        result = np.zeros(1, dtype=dtype)
+        result["timestamp"][0] = timestamp
+        result["count"][0] = len(markers)
+        result["ids"].fill(-1)
+        result["errors"].fill(np.nan)
+
+        for i, marker in enumerate(markers):
+            result["ids"][0, i] = marker["id"]
+            result["positions"][0, i] = marker["position"][:2]
+
+        return result
+
+    def _publish_markers(self,markers: List[dict]):
+        timestamp = int(time.time())
+
+        topic_package = self._convert_markers(markers,timestamp)
