@@ -2,10 +2,10 @@
 #     META-INFO
 # =====================================
 configs:
-  node_config: 
+  node_config:
     abbr: nc    # will be used to identify the config in the configs-dictionary
     path: configs/node_config.yaml
-  topic_config: 
+  topic_config:
     abbr: tc    # will be used to identify the config in the configs-dictionary
     path: configs/topic_config.yaml
 
@@ -31,12 +31,12 @@ print_lock: null # needed to avoid BlockingIOExceptions when printing from multi
 #     IMPLEMENTATION-SPECIFIC DATA
 # =====================================
 robot:
-  width: 0.2 # distance between centres of the robot's wheels in m  
+  width: 0.2 # distance between centres of the robot's wheels in m
   wheel_radius: 0.027216 # radius of the large wheels in meters
   motor_std: 4 # tuneable parameter for EKF SLAM (High means less trust in the motor measurements (bigger ellipses), low means more trust in the motor measurements)
   dist_std: 0.1 # tuneable parameter for EKF SLAM (High means less trust in the distance measurements (bigger ellipses), low means more trust in the distance measurements)
   angle_std: 4 # tuneable parameter for EKF SLAM (High means trust bearing measurements less, low means trust bearing measurements more)
-  
+
 
 camera:
   # all offsets in m, angles in degrees
@@ -44,9 +44,9 @@ camera:
   y_offset:       # where is the camera in relation to the robot's centre
   z_offset:       # where is the camera in relation to the robot's centre
   y_angle:         # 0 would mean that the robot is looking straight up, 90° means that the camera is pointing forward parallel to the floor.
-  
+
   marker_size: 0.5 # in m, usually 0.5
-  
+
   im_height: 480
   im_width: 864
 
@@ -54,7 +54,7 @@ camera:
   gain: 10
   exposure_time: 60
   fps: 30
-  
+
   # The values below shouldn't be changed too much
   camera_intrinsics:
     camera_matrix:
@@ -71,3 +71,17 @@ camera:
       dt:   d
       data: [ -0.372403, 0.157163,
               -0.00424357, -0.00231644, -0.0522724 ] # will be reshaped by config utils
+
+  camera_extrinsics:
+    R:
+      rows: 3
+      cols: 3
+      dt:   d
+      data: [ 1.0, 0.0,     0.0,
+              0.0,    1.0, 0.0,
+              0.0,    0.0,     1.0 ]
+    t:
+      rows: 1
+      cols: 3
+      dt:   d
+      data: [ 0.0, 0.0, 0.0]
