@@ -1,16 +1,15 @@
 import time
 from turtle import resetscreen
+from typing import Dict, List
 
 import numpy as np
-from typing import List,Dict
-
-from nodes.node import Node
-
-from utils.vision.camera_to_robot import CameraToRobot
+from utils.vision.acuro_detector_util import AcuroDetectorUtil
 from utils.vision.camera.frame_buffer import FrameBuffer
 from utils.vision.camera.jpeg_encoder import JPEGEncoder
 from utils.vision.camera.mjpeg_server import MJPEGServer
-from utils.vision.acuro_detector_util import AcuroDetectorUtil
+from utils.vision.camera_to_robot import CameraToRobot
+
+from nodes.node import Node
 
 
 class ViewerNode(Node):
@@ -61,15 +60,16 @@ class ViewerNode(Node):
         self._stop_streaming()
         super().shut_down()
 
-
-    def _convert_markers(self,ids, pos, errors,timestamp) -> np.ndarray:
-        dtype = np.dtype([
-            ("timestamp", "int"),
-            ("count", "int"),
-            ("ids", "int", (550,)),
-            ("positions", "float64", (550, 2)),
-            ("errors", "float64", (550, 3)),
-        ])
+    def _convert_markers(self, ids, pos, errors, timestamp) -> np.ndarray:
+        dtype = np.dtype(
+            [
+                ("timestamp", "int"),
+                ("count", "int"),
+                ("ids", "int", (550,)),
+                ("positions", "float64", (550, 2)),
+                ("errors", "float64", (550, 3)),
+            ]
+        )
         n = len(ids)
         result = np.zeros(1, dtype=dtype)
         result["timestamp"][0] = timestamp
@@ -77,19 +77,21 @@ class ViewerNode(Node):
         result["ids"].fill(-1)
         result["errors"].fill(np.nan)
 
-
         result["ids"][0, :n] = ids
         result["positions"][0, :n] = pos
-        result['errors'][0, :n] = errors
+        result["errors"][0, :n] = errors
 
-        return result
+        return [
+            result["timestamp"][0].item(),
+            result["count"][0].item(),
+            result["ids"][0].tolist(),
+            result["positions"][0].tolist(),
+            result["errors"][0].tolist(),
+        ]
 
-    def _publish_markers(self,ids, pos, errors):
+    def _publish_markers(self, ids, pos, errors):
         timestamp = int(time.time())
 
-        topic_package = self._convert_markers(ids, pos, errors,timestamp)
+        topic_package = self._convert_markers(ids, pos, errors, timestamp)
 
-        self.publish_to_topic(
-            topic_name="landmark_poses",
-            msg=topic_package
-        )
+        self.publish_to_topic(topic_name="landmark_poses", msg=topic_package)
