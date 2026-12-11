@@ -67,7 +67,7 @@ class CameraToRobot:
         ids = [a["id"] for a in markers]
         pos = [a["position"] for a in markers]
         cov = [a["covariance"] for a in markers]
-        return np.array(ids), np.array(pos), np.array(cov)
+        return np.array(ids), np.array(pos).T, np.array(cov)
 
     def _get_positions(self, camera_positions):
         positions = np.ones(shape=(4, camera_positions.shape[1]))
