@@ -60,10 +60,9 @@ class ViewerNode(Node):
         self._stop_streaming()
         super().shut_down()
 
-    def _convert_markers(self, ids, pos, errors, timestamp) -> np.ndarray:
+    def _convert_markers(self, ids, pos, errors) -> np.ndarray:
         dtype = np.dtype(
             [
-                ("timestamp", "int"),
                 ("count", "int"),
                 ("ids", "int", (550,)),
                 ("positions", "float64", (550, 2)),
@@ -72,7 +71,6 @@ class ViewerNode(Node):
         )
         n = len(ids)
         result = np.zeros(1, dtype=dtype)
-        result["timestamp"][0] = timestamp
         result["count"][0] = n
         result["ids"].fill(-1)
         result["errors"].fill(np.nan)
@@ -82,7 +80,6 @@ class ViewerNode(Node):
         result["errors"][0, :n] = errors
 
         return [
-            result["timestamp"][0].item(),
             result["count"][0].item(),
             result["ids"][0].tolist(),
             result["positions"][0].tolist(),
@@ -90,8 +87,7 @@ class ViewerNode(Node):
         ]
 
     def _publish_markers(self, ids, pos, errors):
-        timestamp = int(time.time())
 
-        topic_package = self._convert_markers(ids, pos, errors, timestamp)
+        topic_package = self._convert_markers(ids, pos, errors)
 
         self.publish_to_topic(topic_name="landmark_poses", msg=topic_package)
