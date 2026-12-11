@@ -34,7 +34,8 @@ class CameraToRobot:
         self.camera_extrinsics[:3, 3] = t
         self.camera_extrinsics[3, 3] = 1
 
-    def __call__(self, camera_positions):
+    def __call__(self, markers):
+        camera_positions = self._extract_camera_postions(markers)
         positions = np.ones(shape=(4, camera_positions.shape[1]))
         positions[:3, :] = camera_positions
         positions = self.camera_extrinsics @ positions
@@ -57,3 +58,6 @@ class CameraToRobot:
 
         with open(MAIN_CONFIG_PATH, "w") as stream:
             yaml.safe_dump(config, stream, sort_keys=False)
+
+    def _extract_camera_postions(self,markers):
+        return markers

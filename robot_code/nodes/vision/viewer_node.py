@@ -5,6 +5,7 @@ from typing import List,Dict
 
 from nodes.node import Node
 
+from robot_code.utils.vision.camera_to_robot import CameraToRobot
 from utils.vision.camera.frame_buffer import FrameBuffer
 from utils.vision.camera.jpeg_encoder import JPEGEncoder
 from utils.vision.camera.mjpeg_server import MJPEGServer
@@ -18,6 +19,7 @@ class ViewerNode(Node):
         self._buffer = FrameBuffer()
         self._encoder = JPEGEncoder(quality=80)
         self._server = MJPEGServer(self._buffer)
+        self._camera_to_robot = CameraToRobot()
 
     def run_step(self):
         messages = self.read_topic(
@@ -31,6 +33,7 @@ class ViewerNode(Node):
 
         timestamp, frame, fps = messages[0]
         frame, markers, camera_matrix, distortion = self._acuro.detect(frame)
+        markers = self._camera_to_robot(markers)
         self._publish_markers(markers=markers)
         frame = self._acuro.mark_detectors(frame, markers, camera_matrix, distortion)
 
