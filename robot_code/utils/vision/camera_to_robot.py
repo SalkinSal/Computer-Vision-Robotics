@@ -73,7 +73,7 @@ class CameraToRobot:
         positions = np.ones(shape=(4, camera_positions.shape[1]))
         positions[:3, :] = camera_positions
         positions = self.camera_extrinsics @ positions
-        return positions[:2, :]
+        return positions[:2, :].T
 
     def _get_errors(self, cov_camera):
         errors = []
