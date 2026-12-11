@@ -161,7 +161,22 @@ class AcuroDetectorUtil:
         )
 
         if not success:
-            return None
+                return None
+
+        # Estimate position covariance
+        _, jacobian = cv2.projectPoints(
+            self._object_corners,
+            rvec,
+            tvec,
+            camera_matrix,
+            distortion,
+        )
+
+        J = jacobian[:, :6]
+        sigma_pixel = 0.5
+
+        cov_pose = sigma_pixel**2 * np.linalg.pinv(J.T @ J)
+        cov_camera = cov_pose[3:6, 3:6]
 
         return {
             "id": int(marker_id),
@@ -170,6 +185,7 @@ class AcuroDetectorUtil:
             "position": tvec.flatten(),
             "rotation": rvec.flatten(),
             "rotation_matrix": cv2.Rodrigues(rvec)[0],
+            "covariance": cov_camera,
         }
 
     def mark_detectors(self, frame, markers, camera_matrix, distortion) -> np.ndarray:

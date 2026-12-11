@@ -5,20 +5,22 @@ from main import MAIN_CONFIG_PATH
 
 class CameraToRobot:
     OFFSET = 10
-    POSITIONS_CENTER = np.array([
-        [-10.5,6.5,0],
-        [-3.5,6.5,0],
-        [3.5,6.5,0],
-        [10.5,6.5,0],
-        [-10.5,0,0],
-        [-3.5,0,0],
-        [3.5,0,0],
-        [10.5,0,0],
-        [-10.5,-6.5,0],
-        [-3.5,-6.5,0],
-        [3.5,-6.5,0],
-        [10.5,-6.5,0],
-    ])
+    POSITIONS_CENTER = np.array(
+        [
+            [-10.5, 6.5, 0],
+            [-3.5, 6.5, 0],
+            [3.5, 6.5, 0],
+            [10.5, 6.5, 0],
+            [-10.5, 0, 0],
+            [-3.5, 0, 0],
+            [3.5, 0, 0],
+            [10.5, 0, 0],
+            [-10.5, -6.5, 0],
+            [-3.5, -6.5, 0],
+            [3.5, -6.5, 0],
+            [10.5, -6.5, 0],
+        ]
+    )
 
     def __init__(self) -> None:
         with open(MAIN_CONFIG_PATH, "r") as stream:
@@ -35,13 +37,13 @@ class CameraToRobot:
         self.camera_extrinsics[:3, :3] = R
         self.camera_extrinsics[:3, 3] = t
         self.camera_extrinsics[3, 3] = 1
+        self.R = R
 
     def __call__(self, markers):
-        camera_positions = self._extract_camera_postions(markers)
-        positions = np.ones(shape=(4, camera_positions.shape[1]))
-        positions[:3, :] = camera_positions
-        positions = self.camera_extrinsics @ positions
-        return positions[:3, :]
+        ids, camera_positions, cov_camera = self._split_markers(markers)
+        positions = self._get_positions(camera_positions)
+        errors = self._get_errors(cov_camera)
+        return ids, positions, errors
 
     def calibrate(self):
         pass
@@ -61,5 +63,27 @@ class CameraToRobot:
         with open(MAIN_CONFIG_PATH, "w") as stream:
             yaml.safe_dump(config, stream, sort_keys=False)
 
-    def _extract_camera_postions(self,markers):
-        return markers
+    def _split_markers(self, markers):
+        ids = [a["id"] for a in markers]
+        pos = [a["position"] for a in markers]
+        cov = [a["covariance"] for a in markers]
+        return ids, pos, cov
+
+    def _get_positions(self, camera_positions):
+        positions = np.ones(shape=(4, camera_positions.shape[1]))
+        positions[:3, :] = camera_positions
+        positions = self.camera_extrinsics @ positions
+        return positions[:2, :]
+
+    def _get_errors(self, cov_camera):
+        errors = []
+        for cov in cov_camera:
+            cov_robot = self.R @ cov @ self.R.T
+            errors.append(
+                [
+                    cov_robot[0, 0],
+                    cov_robot[0, 1],
+                    cov_robot[1, 1],
+                ]
+            )
+        return np.array(errors)

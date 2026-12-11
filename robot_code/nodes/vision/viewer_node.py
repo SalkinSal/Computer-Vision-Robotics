@@ -1,4 +1,5 @@
 import time
+from turtle import resetscreen
 
 import numpy as np
 from typing import List,Dict
@@ -33,8 +34,8 @@ class ViewerNode(Node):
 
         timestamp, frame, fps = messages[0]
         frame, markers, camera_matrix, distortion = self._acuro.detect(frame)
-        markers = self._camera_to_robot(markers)
-        self._publish_markers(markers=markers)
+        ids, pos, errors = self._camera_to_robot(markers)
+        self._publish_markers(ids, pos, errors)
         frame = self._acuro.mark_detectors(frame, markers, camera_matrix, distortion)
 
         encoded = self._encoder.encode(frame)
@@ -61,7 +62,7 @@ class ViewerNode(Node):
         super().shut_down()
 
 
-    def _convert_markers(self,markers: List[dict], timestamp: int) -> np.ndarray:
+    def _convert_markers(self,ids, pos, errors,timestamp) -> np.ndarray:
         dtype = np.dtype([
             ("timestamp", "int"),
             ("count", "int"),
@@ -69,23 +70,24 @@ class ViewerNode(Node):
             ("positions", "float64", (550, 2)),
             ("errors", "float64", (550, 3)),
         ])
-
+        n = len(ids)
         result = np.zeros(1, dtype=dtype)
         result["timestamp"][0] = timestamp
-        result["count"][0] = len(markers)
-        result["ids"].fill(-1)
+        result["count"][0] = n
+        result["ids"].fill(np.nan)
         result["errors"].fill(np.nan)
 
-        for i, marker in enumerate(markers):
-            result["ids"][0, i] = marker["id"]
-            result["positions"][0, i] = marker["position"][:2]
+
+        result["ids"][0, :n] = ids
+        result["positions"][0, :n] = pos
+        result['errors'][0, :n] = errors
 
         return result
 
-    def _publish_markers(self,markers: List[dict]):
+    def _publish_markers(self,ids, pos, errors):
         timestamp = int(time.time())
 
-        topic_package = self._convert_markers(markers,timestamp)
+        topic_package = self._convert_markers(ids, pos, errors,timestamp)
 
         self.publish_to_topic(
             topic_name="landmark_poses",
