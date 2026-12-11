@@ -74,7 +74,7 @@ class ViewerNode(Node):
         result = np.zeros(1, dtype=dtype)
         result["timestamp"][0] = timestamp
         result["count"][0] = n
-        result["ids"].fill(np.nan)
+        result["ids"].fill(-1)
         result["errors"].fill(np.nan)
 
 
