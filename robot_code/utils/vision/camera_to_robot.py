@@ -23,8 +23,10 @@ class CameraToRobot:
     def __init__(self) -> None:
         with open(MAIN_CONFIG_PATH, "r") as stream:
             camera_conf = yaml.safe_load(stream)["camera"]["camera_extrinsics"]
-            R = camera_conf["R"]["data"].reshape((3, 3))
-            t = camera_conf["t"]["data"].reshape((1, 3))
+            R = camera_conf["R"]["data"]
+            R = np.array(R).reshape((3, 3))
+            t = camera_conf["t"]["data"]
+            t = np.array(t).reshape((1, 3))
 
         if R is None or t is None:
             raise Exception("'camera_extrinsics' is empty on the main_config.yaml")

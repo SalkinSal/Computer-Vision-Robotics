@@ -5,7 +5,7 @@ from typing import List,Dict
 
 from nodes.node import Node
 
-from robot_code.utils.vision.camera_to_robot import CameraToRobot
+from utils.vision.camera_to_robot import CameraToRobot
 from utils.vision.camera.frame_buffer import FrameBuffer
 from utils.vision.camera.jpeg_encoder import JPEGEncoder
 from utils.vision.camera.mjpeg_server import MJPEGServer
