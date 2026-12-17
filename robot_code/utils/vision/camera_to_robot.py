@@ -38,6 +38,7 @@ class CameraToRobot:
         self.camera_extrinsics[:3, 3] = t
         self.camera_extrinsics[3, 3] = 1
         self.R = R
+        self.t = t
 
     def __call__(self, markers):
         ids, camera_positions, cov_camera = self._split_markers(markers)
@@ -45,15 +46,46 @@ class CameraToRobot:
         errors = self._get_errors(cov_camera)
         return ids, positions, errors
 
-    def calibrate(self):
-        pass
+    def calibrate(self, camera_points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Calculate the optimal rigid transformation."""
+        robot_points = self._get_robot_point_calibration()
+        self._validate_points(robot_points, camera_points)
+        # 1. Calculate centroids
+        robot_mean = robot_points.mean(axis=0)
+        camera_mean = camera_points.mean(axis=0)
+
+        # 2. Center the points
+        A = robot_points - robot_mean
+        B = camera_points - camera_mean
+
+        # 3. Calculate cross-covariance matrix
+        H = A.T @ B
+
+        if np.linalg.matrix_rank(H) < 2:
+            raise ValueError("Degenerate point configuration.")
+
+        # 4. Singular value decomposition
+        U, _, Vt = np.linalg.svd(H)
+
+        # 5. Calculate rotation
+        R = Vt.T @ U.T
+
+        # Prevent reflections
+        if np.linalg.det(R) < 0:
+            Vt[-1, :] *= -1
+            R = Vt.T @ U.T
+
+        # 6. Calculate translation
+        t = camera_mean - R @ robot_mean
+
+        return R, t
 
     def save_extrinsics(self):
-        with open(MAIN_CONFIG_PATH, "r") as stream:
+        with open(MAIN_CONFIG_PATH, "w") as stream:
             config = yaml.safe_load(stream)
 
-        R = self.camera_extrinsics[:3, :3]
-        t = self.camera_extrinsics[:3, 3]
+        R = self.R
+        t = self.t
         config_extr = {
             "R": {"rows": 3, "cols": 3, "dt": "d", "data": R.tolist()},
             "t": {"rows": 1, "cols": 3, "dt": "d", "data": t.tolist()},
@@ -87,3 +119,22 @@ class CameraToRobot:
                 ]
             )
         return np.array(errors)
+
+    def _validate_points(self,robot_points,camera_points):
+        if (
+            robot_points.shape != camera_points.shape
+            or robot_points.ndim != 2
+            or robot_points.shape[1] != 3
+            or len(robot_points) < 3
+        ):
+            raise ValueError("Expected matching (N, 3) arrays with N >= 3.")
+
+        if not (
+            np.isfinite(robot_points).all()
+            and np.isfinite(camera_points).all()
+        ):
+            raise ValueError("Points must be finite.")
+
+    def _get_robot_point_calibration(self):
+        offset = np.array([0,self.OFFSET,0],dtype=float)
+        return self.POSITIONS_CENTER + offset

@@ -51,6 +51,18 @@ class ViewerNode(Node):
         finally:
             self._stop_streaming()
 
+    def calibrate(self):
+        #Todo: if fails move to another node
+        self._reset_extrinsic()
+        time.sleep(1)
+        camera_points = self._extract_camera_points()
+        R,t = self._camera_to_robot.calibrate(camera_points)
+        self._camera_to_robot.R = R
+        self._camera_to_robot.t = t
+        self._camera_to_robot.save_extrinsics()
+
+
+
     def _stop_streaming(self):
         self._buffer.close()
         self._server.stop()
@@ -91,3 +103,11 @@ class ViewerNode(Node):
         topic_package = self._convert_markers(ids, pos, errors)
 
         self.publish_to_topic(topic_name="landmark_poses", msg=topic_package)
+
+    def _reset_extrinsic(self):
+        pass
+
+    def _extract_camera_points(self):
+        pass
+
+    def _save_extrinsics(self,R,t)
