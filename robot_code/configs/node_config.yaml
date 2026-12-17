@@ -35,12 +35,12 @@ include:
 
 nodes:
   # SYSTEM NODES (do not change!)
-  main:
+  main_node:
     class_name: MainNode
     queues: [] # intentionally left empty!
     topics:
       pubs: []
-      subs: []
+      subs: ["camera_capture","landmark_detections","landmark_positions","robot_positions"]
 
   logger:
     class_name: LoggerNode
@@ -52,19 +52,19 @@ nodes:
   # CUSTOM NODES
   robot_controller:
     class_name: RobotControllerNode
-    queues: ["ev3"]
+    queues: ["ev3_node"]
     topics:
       pubs: []
       subs: []
 
-  ev3:
+  ev3_node:
     class_name: EV3Node
     queues: []
     topics:
       pubs: ["wheel_positions", "motor_movements"]
       subs: []
 
-  camera:
+  camera_node:
     class_name: CameraNode
     queues: []
     topics:
@@ -72,10 +72,9 @@ nodes:
       subs: []
 
   # Add your own node configs below!
-  #
   sender:
     class_name: SenderNode
-    queues: ["listener"] # intentionally left empty!
+    queues: [] # intentionally left empty!
     topics:
       pubs: []
       subs: []
@@ -94,12 +93,54 @@ nodes:
       pubs: []
       subs: []
 
-  viewer:
+  VisionNode:
     class_name: ViewerNode
     queues: []
     topics:
-      pubs: []
+      pubs: ["landmark_detection"]
       subs: ["camera_capture"]
+
+  marker_node_nh:
+    class_name: MarkerNode
+    queues: []
+    topics:
+      pubs: ["marker_detection"]
+      subs: ["camera_capture"]
+
+  localization_object_nh:
+    class_name: Lokal_objectNode
+    queues: []
+    topics:
+      pubs: ["landmark_poses"]
+      subs: ["robot_pose"]
+
+  localization_robot_nh:
+    class_name: Lokal_robotNode
+    queues: []
+    topics:
+      pubs: ["robot_pose"]
+      subs: []
+
+  path_planner_nh:
+    class_name: PathNode
+    queues: []
+    topics:
+      pubs: ["wheel_positions","motor_movements"]
+      subs: ["robot_pose","landmark_poses"]
+
+  robot_controller_node:
+    class_name: RobotControllerNode
+    queues: []
+    topics:
+      pubs: []
+      subs: ["wheel_positions","motor_movements"]
+
+  SLAMNode_nh:
+    class_name: SLAMNode_nh_class
+    queues: []
+    topics:
+      pubs: ["andmark_position","robot_position"]
+      subs: ["landmark_detection","motor_movements"]
 
 
 dummy_queues: [] # queues that don't have a node attached. Filled during parsing.

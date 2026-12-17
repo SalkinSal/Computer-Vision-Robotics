@@ -42,6 +42,8 @@ class RobotControllerNode(Node):
         """
         if self.mode == Mode.MANUAL:
             self.move_man()
+        elif self.mode == Mode.AUTO:
+            self.move_man()
 
     # =====================================
     #     DRIVE FUNCTIONS
@@ -126,7 +128,13 @@ class RobotControllerNode(Node):
     #     ADD YOUR FUNCTIONS HERE
     # -----------------------------
 
-    
+    def set_auto_move_nh(self, speed: int, turn: int):
+        """
+        Wird von der MovementNode aufgerufen, um speed/turn direkt zu setzen
+        (ohne Inkrementierung wie bei set_move).
+        """
+        self.speed = speed
+        self.turn = turn
 
 
     # =====================================
@@ -138,3 +146,7 @@ class RobotControllerNode(Node):
         """
         self.stop()
         super().switch_mode(new_mode, flush)
+
+
+
+    

@@ -39,12 +39,13 @@ import traceback
 
 from utils.print_utils import print_locked as print
 from utils.config_utils import Struct
-
+#
 class Mode(Enum):
     IDLE = 0
     MANUAL = 1
     PRINT = 2
     MATH = 3
+    AUTO = 4
     # add your own modes here
 
 class Menu:
@@ -73,7 +74,7 @@ class Menu:
             "m": ("main", "switch_mode", (1,)), # switch to manual mode
             "p": ("main", "switch_mode", (2,)), # switch to manual mode
             "o": ("main", "switch_mode", (3,)), # switch to manual mode
-
+            "u": ("main", "switch_mode", (4,)),  # switch to AUTO mode
         }
 
         # ================================
@@ -101,6 +102,14 @@ class Menu:
 
         self.math = {
             "h":(['sender'],'send_message',None)
+        }
+        self.auto={
+            "1": ("movement", "select_queue", ("quadrat",)),
+            "2": ("movement", "select_queue", ("s_kurve",)),
+            "3": ("movement", "select_queue", ("kreis_ccw",)),
+            "4": ("movement", "select_queue", ("drehung_360",)),
+            "5": ("movement", "select_queue", ("punkt_vorne_links_v2",)),
+            "6": ("movement", "select_queue", ("punkt_hinten_links",)),
         }
 
         # ================================

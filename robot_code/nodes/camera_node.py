@@ -9,6 +9,7 @@ import traceback
 
 from utils.print_utils import print_locked as print, configure_printing
 from nodes.node import Node
+import platform #nh
 
 class CameraNode(Node):
     def __init__(self, 
@@ -108,9 +109,14 @@ class CameraNode(Node):
         exposure_time_absolute 0x009a0902 (int)    : min=1 max=5000 step=1 default=157 value=157 flags=inactive
         exposure_dynamic_framerate 0x009a0903 (bool)   : default=0 value=1
         """
-        subprocess.call(f"v4l2-ctl -d {self.DEVICE} -c gain={gain}", shell=True)
+        if platform.system() == "Windows":#nh
+            self.cap = cv2.VideoCapture(0) #nh # einfache Kamera-Nummer, kein Linux-Pfad nötig
+        else:#nh
+            subprocess.call(f"v4l2-ctl -d {self.DEVICE} -c gain={gain}", shell=True)#nh
+            self.cap = cv2.VideoCapture(self.DEVICE, cv2.CAP_V4L2)#nh
+        #subprocess.call(f"v4l2-ctl -d {self.DEVICE} -c gain={gain}", shell=True)
         # subprocess.call(f"v4l2-ctl -d {self.DEVICE} -c auto_exposure=1,exposure_time_absolute={exposure_time},gain={gain}", shell=True)
-        self.cap = cv2.VideoCapture(self.DEVICE, cv2.CAP_V4L2)
+        #self.cap = cv2.VideoCapture(self.DEVICE, cv2.CAP_V4L2) 
 
         # get all output formats by running:
         # $ v4l2-ctl -d /dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB_2.0_Camera_SN0001-video-index0 --list-formats-ext

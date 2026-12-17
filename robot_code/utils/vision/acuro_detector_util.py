@@ -171,7 +171,7 @@ class AcuroDetectorUtil:
         return annotated
 
 if __name__ == '__main__':
-    img = cv2.imread(r"1.jpg")
+    img = cv2.imread("1.jpg")
     detector = AcuroDetectorUtil()
     new_img = detector.mark_detectors(img)
     plt.imshow(cv2.cvtColor(new_img, cv2.COLOR_BGR2RGB))

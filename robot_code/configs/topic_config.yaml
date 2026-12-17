@@ -72,30 +72,29 @@ topics:
     dtypes:
       names: ["timestamp", "l", "r"]
       formats: ["int", "float64", "float64"]
-      
   # VISION
-  marker_detections: # needed for the viewer!
-    buffer_length: short
-    dtypes:
-      names: ["timestamp", "img_timestamp", "count", "ids", "landmark_rs", "landmark_alphas", "landmark_positions", "draw_img"]
-      formats: ["int", "int", "int", ["int", [50]], ["float64", [50]], ["float64", [50]], ["float64", [50, 2]], ["uint8", ["im_height", "im_width", 3]]]
-            # im_height and im_width are set in main config
-            # this assumes that the camera will never see more than 50 markers at one time
 
   # SLAM
-  robot_pose: # needed for the viewer!
+  robot_position: # needed for the viewer!
     buffer_length: min
     dtypes:
       names: ["timestamp", "x", "y", "theta", "error"] # error: three values for calculating error ellipse
       formats: ["int", "float64", "float64", "float64", ["float64", [3]]]
       
-  landmark_poses: # needed for the viewer!
+  landmark_positions: # needed for the viewer!
     buffer_length: min
     dtypes:
       names: ["timestamp", "count", "ids", "positions", "errors"]
       # count: how many landmarks are known; ids: ids of known landmarks, poisitions: (x, y), errors: 3 values for calculating error ellipse
       formats: ["int", "int", ["int", [550]], ["float64", [550, 2]], ["float64", [550, 3]]]
-      
+  
+  landmark_detection: # needed for the viewer! nh
+    buffer_length: min
+    dtypes:
+      names: ["timestamp", "count", "ids", "positions", "errors"]
+      # count: how many landmarks are known; ids: ids of known landmarks, poisitions: (x, y), errors: 3 values for calculating error ellipse
+      formats: ["int", "int", ["int", [550]], ["float64", [550, 2]], ["float64", [550, 3]]]
+  
   print_log:
     buffer_length: min
     dtypes:
