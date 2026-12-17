@@ -99,7 +99,7 @@ nodes:
     queues: []
     topics:
       pubs: ["landmark_poses"]
-      subs: ["camera_capture"]
+      subs: ["camera_capture","landmark_poses"]
 
 
 dummy_queues: [] # queues that don't have a node attached. Filled during parsing.

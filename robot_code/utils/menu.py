@@ -92,6 +92,7 @@ class Menu:
             's': ("robot_controller", "set_move", ('s',)),
             'd': ("robot_controller", "set_move", ('d',)),
             'c': ("robot_controller", "stop", None),
+            ' ': ("viewer", "calibrate", None)
         }
 
         self.print = {
