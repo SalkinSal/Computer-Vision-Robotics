@@ -105,9 +105,24 @@ class ViewerNode(Node):
         self.publish_to_topic(topic_name="landmark_poses", msg=topic_package)
 
     def _reset_extrinsic(self):
-        pass
+        self._camera_to_robot.R = np.identity(3)
+        self._camera_to_robot.t = np.array([0,0,0])
+        self._camera_to_robot.save_extrinsics()
 
     def _extract_camera_points(self):
-        pass
+        messages = self.read_topic(
+            topic_name="landmark_poses",
+            max_msgs=1,
+            new_only=True,
+        )
 
-    def _save_extrinsics(self,R,t)
+        count, ids, positions, _ = messages[0]
+        if count < 12:
+            print(f"count = {count}")
+            raise Exception("Not enought points seen")
+
+        id_to_index = {id_: i for i, id_ in enumerate(ids)}
+
+        indices = [id_to_index[id_] for id_ in self._camera_to_robot.IDS]
+
+        return positions[indices]

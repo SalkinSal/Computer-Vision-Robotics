@@ -21,6 +21,7 @@ class CameraToRobot:
             [10.5, -6.5, 0],
         ]
     )
+    IDS = np.array([39, 42, 45, 48, 38, 41, 44, 47, 37,40,43,46])
 
     def __init__(self) -> None:
         with open(MAIN_CONFIG_PATH, "r") as stream:
