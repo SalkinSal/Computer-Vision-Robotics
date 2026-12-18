@@ -82,7 +82,7 @@ class CameraToRobot:
         return R, t
 
     def save_extrinsics(self):
-        with open(MAIN_CONFIG_PATH, "w") as stream:
+        with open(MAIN_CONFIG_PATH, "r") as stream:
             config = yaml.safe_load(stream)
 
         R = self.R
