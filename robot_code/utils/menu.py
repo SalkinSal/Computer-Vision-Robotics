@@ -95,6 +95,15 @@ class Menu:
             ' ': ("viewer", "calibrate", None)
         }
 
+        self.test_calibration = {
+            'w': ("robot_controller", "set_move", ('w',)),
+            'a': ("robot_controller", "set_move", ('a',)),
+            's': ("robot_controller", "set_move", ('s',)),
+            'd': ("robot_controller", "set_move", ('d',)),
+            'c': ("robot_controller", "stop", None),
+            't': ("viewer", "calibrate", None)
+        }
+
         self.print = {
             'r': (['input'],'read_file',None),
             't': (['input'],'print_file',None)

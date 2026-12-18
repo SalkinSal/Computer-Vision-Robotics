@@ -98,8 +98,15 @@ nodes:
     class_name: ViewerNode
     queues: []
     topics:
-      pubs: ["landmark_poses"]
+      pubs: ["marker_detections"]
       subs: ["camera_capture"]
+
+  test_calibration:
+    class_name: TestCalibrationResults
+    queues: []
+    topics:
+      pubs: []
+      subs: ["marker_detections"]
 
 
 dummy_queues: [] # queues that don't have a node attached. Filled during parsing.

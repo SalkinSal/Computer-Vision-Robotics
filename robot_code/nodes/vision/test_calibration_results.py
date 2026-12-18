@@ -5,7 +5,7 @@ from utils.print_utils import print_locked as print
 from nodes.node import Node
 
 
-class TestCalibrationInRotationNode(Node):
+class TestCalibrationResults(Node):
     MARKED_IDS = [43, 40, 44, 41]
 
     def __init__(self, rotate_robot, *args, **kwargs):
