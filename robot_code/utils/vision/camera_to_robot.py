@@ -145,5 +145,5 @@ class CameraToRobot:
 
     def extract_camera_points(self, markers):
         ids, camera_positions, _ = self._split_markers(markers)
-        positions = self._get_positions(camera_positions)
+        positions = self._get_positions(camera_positions,is_3d=True)
         return len(ids), ids, positions
