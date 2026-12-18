@@ -1,11 +1,12 @@
 import numpy as np
+from utils.print_utils import configure_printing
+from utils.print_utils import print_locked as print
 
 from nodes.node import Node
-from utils.print_utils import print_locked as print, configure_printing
+
 
 class TestCalibrationInRotationNode(Node):
-
-    ROTATION_ANGLE = np.deg2rad(5)
+    MARKED_IDS = [43, 40, 44, 41]
 
     def __init__(self, rotate_robot, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -27,4 +28,5 @@ class TestCalibrationInRotationNode(Node):
         _, _, count, ids, _, _, landmark_positions, _ = messages[0]
 
         for marker_id, (x, y) in zip(ids[:count], landmark_positions[:count]):
-            print(f'"{marker_id}": ({x:.3f}, {y:.3f})')
+            if marker_id in self.MARKED_IDS:
+                print(f'"{marker_id}": ({x:.3f}, {y:.3f})')
