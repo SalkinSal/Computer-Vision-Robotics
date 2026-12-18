@@ -5,7 +5,8 @@ from main import MAIN_CONFIG_PATH
 
 
 class CameraToRobot:
-    OFFSET = 10
+    Y_OFFSET = 11
+    X_OFFSET = 1
     POSITIONS_CENTER = np.array(
         [
             [-10.5, 6.5, 0],
@@ -152,7 +153,7 @@ class CameraToRobot:
             raise ValueError("Points must be finite.")
 
     def _get_robot_point_calibration(self):
-        offset = np.array([0,self.OFFSET,0],dtype=float)
+        offset = np.array([self.X_OFFSET,self.Y_OFFSET,0],dtype=float)
         return self.POSITIONS_CENTER + offset
 
     def extract_camera_points(self, markers):

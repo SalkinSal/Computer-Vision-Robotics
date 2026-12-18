@@ -22,10 +22,14 @@ class ViewerNode(Node):
         self._camera_to_robot = CameraToRobot()
 
     def run_step(self):
-        frame, markers, camera_matrix, distortion = self._read_from_camera()
-        ids, pos, errors = self._camera_to_robot(markers)
-        self._publish_markers(ids, pos, errors)
-        frame = self._acuro.mark_detectors(frame, markers, camera_matrix, distortion)
+        timestamp, frame, markers, camera_matrix, distortion = data
+        ids, pos, _ = self._camera_to_robot(markers)
+
+        frame = self._acuro.mark_detectors(
+            frame, markers, camera_matrix, distortion
+        )
+
+        self._publish_markers(ids, pos, timestamp, frame)
 
         encoded = self._encoder.encode(frame)
 
@@ -51,8 +55,6 @@ class ViewerNode(Node):
         self._camera_to_robot.t = t
         self._camera_to_robot.save_extrinsics()
 
-
-
     def _stop_streaming(self):
         self._buffer.close()
         self._server.stop()
@@ -62,37 +64,42 @@ class ViewerNode(Node):
         self._stop_streaming()
         super().shut_down()
 
-    def _convert_markers(self, ids, pos, errors) -> np.ndarray:
-        dtype = np.dtype(
-            [
-                ("count", "int"),
-                ("ids", "int", (550,)),
-                ("positions", "float64", (550, 2)),
-                ("errors", "float64", (550, 3)),
-            ]
-        )
-        n = len(ids)
-        result = np.zeros(1, dtype=dtype)
-        result["count"][0] = n
-        result["ids"].fill(-1)
-        result["errors"].fill(np.nan)
+    def _convert_markers(self, ids, pos, img_timestamp, draw_img) -> list:
+        ids = np.asarray(ids).reshape(-1)
+        pos = np.asarray(pos, dtype=np.float64).reshape(-1, 2)
 
-        result["ids"][0, :n] = ids
-        result["positions"][0, :n] = pos
-        result["errors"][0, :n] = errors
+        n = min(len(ids), 50)
+        pos = pos[:n]
+
+        marker_ids = np.full(50, -1, dtype=int)
+        positions = np.full((50, 2), np.nan)
+        rs = np.full(50, np.nan)
+        alphas = np.full(50, np.nan)
+
+        marker_ids[:n] = ids[:n]
+        positions[:n] = pos
+        rs[:n] = np.linalg.norm(pos, axis=1)
+        alphas[:n] = np.arctan2(pos[:, 1], pos[:, 0])
 
         return [
-            result["count"][0].item(),
-            result["ids"][0].tolist(),
-            result["positions"][0].tolist(),
-            result["errors"][0].tolist(),
+            img_timestamp,
+            n,
+            marker_ids.tolist(),
+            rs.tolist(),
+            alphas.tolist(),
+            positions.tolist(),
+            draw_img,
         ]
 
-    def _publish_markers(self, ids, pos, errors):
+    def _publish_markers(self, ids, pos, img_timestamp, draw_img):
+        topic_package = self._convert_markers(
+            ids, pos, img_timestamp, draw_img
+        )
 
-        topic_package = self._convert_markers(ids, pos, errors)
-
-        self.publish_to_topic(topic_name="landmark_poses", msg=topic_package)
+        self.publish_to_topic(
+            topic_name="marker_detections",
+            msg=topic_package,
+        )
 
     def _reset_extrinsic(self):
         self._camera_to_robot.R = np.identity(3)
@@ -120,7 +127,8 @@ class ViewerNode(Node):
         )
 
         if not messages:
-            return
+            return None
 
         timestamp, frame, fps = messages[0]
-        return self._acuro.detect(frame)
+
+        return timestamp, *self._acuro.detect(frame)
