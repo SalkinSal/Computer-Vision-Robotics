@@ -116,10 +116,12 @@ class ViewerNode(Node):
             new_only=True,
         )
 
-        count, ids, positions, _ = messages[0]
+        _, count, ids, positions, _ = messages[0]
         if count < 12:
             print(f"count = {count}")
             raise Exception("Not enought points seen")
+
+        ids = ids[:count]
 
         id_to_index = {id_: i for i, id_ in enumerate(ids)}
 
