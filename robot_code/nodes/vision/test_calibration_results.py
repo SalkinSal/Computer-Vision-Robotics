@@ -8,9 +8,8 @@ from nodes.node import Node
 class TestCalibrationResults(Node):
     MARKED_IDS = [43, 40, 44, 41]
 
-    def __init__(self, rotate_robot, *args, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._rotate_robot = rotate_robot
 
     def run_step(self):
         pass
