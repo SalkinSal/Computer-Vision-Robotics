@@ -108,7 +108,7 @@ class ViewerNode(Node):
         self._camera_to_robot.save_extrinsics()
 
     def _extract_camera_points(self):
-        _, markers, _, _ = self._read_from_camera()
+        _,_, markers, _, _ = self._read_from_camera()
 
         count, ids, positions = self._camera_to_robot.extract_camera_points(markers=markers)
 
