@@ -45,6 +45,7 @@ class Mode(Enum):
     MANUAL = 1
     PRINT = 2
     MATH = 3
+    TEST_CALIBRATION = 4
     # add your own modes here
 
 class Menu:
@@ -73,7 +74,7 @@ class Menu:
             "m": ("main", "switch_mode", (1,)), # switch to manual mode
             "p": ("main", "switch_mode", (2,)), # switch to manual mode
             "o": ("main", "switch_mode", (3,)), # switch to manual mode
-
+            "1": ("main", "switch_mode", (4,)), # switch to manual mode
         }
 
         # ================================
@@ -101,7 +102,7 @@ class Menu:
             's': ("robot_controller", "set_move", ('s',)),
             'd': ("robot_controller", "set_move", ('d',)),
             'c': ("robot_controller", "stop", None),
-            't': ("viewer", "calibrate", None)
+            ' ': ("test_calibration", "display_info", None)
         }
 
         self.print = {
