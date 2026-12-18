@@ -1,4 +1,5 @@
 import numpy as np
+from ruamel.yaml import YAML
 import yaml
 from main import MAIN_CONFIG_PATH
 
@@ -82,19 +83,30 @@ class CameraToRobot:
         return R, t
 
     def save_extrinsics(self):
-        with open(MAIN_CONFIG_PATH, "r") as stream:
-            config = yaml.safe_load(stream)
+        yaml = YAML()
+        yaml.preserve_quotes = True
 
-        R = self.R
-        t = self.t
-        config_extr = {
-            "R": {"rows": 3, "cols": 3, "dt": "d", "data": R.tolist()},
-            "t": {"rows": 1, "cols": 3, "dt": "d", "data": t.tolist()},
-        }
-        config["camera_extrinsics"] = config_extr
+        with open(MAIN_CONFIG_PATH, "r") as stream:
+            config = yaml.load(stream)
+
+        extrinsics = config.setdefault("camera_extrinsics", {})
+
+        extrinsics.setdefault("R", {}).update({
+            "rows": 3,
+            "cols": 3,
+            "dt": "d",
+            "data": self.R.tolist(),
+        })
+
+        extrinsics.setdefault("t", {}).update({
+            "rows": 1,
+            "cols": 3,
+            "dt": "d",
+            "data": self.t.tolist(),
+        })
 
         with open(MAIN_CONFIG_PATH, "w") as stream:
-            yaml.safe_dump(config, stream, sort_keys=False)
+            yaml.dump(config, stream)
 
     def _split_markers(self, markers):
         ids = [a["id"] for a in markers]
