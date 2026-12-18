@@ -22,6 +22,7 @@ class ViewerNode(Node):
         self._camera_to_robot = CameraToRobot()
 
     def run_step(self):
+        data = self._read_from_camera()
         timestamp, frame, markers, camera_matrix, distortion = data
         ids, pos, _ = self._camera_to_robot(markers)
 
