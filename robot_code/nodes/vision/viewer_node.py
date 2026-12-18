@@ -22,17 +22,7 @@ class ViewerNode(Node):
         self._camera_to_robot = CameraToRobot()
 
     def run_step(self):
-        messages = self.read_topic(
-            topic_name="camera_capture",
-            max_msgs=1,
-            new_only=True,
-        )
-
-        if not messages:
-            return
-
-        timestamp, frame, fps = messages[0]
-        frame, markers, camera_matrix, distortion = self._acuro.detect(frame)
+        frame, markers, camera_matrix, distortion = self._read_from_camera()
         ids, pos, errors = self._camera_to_robot(markers)
         self._publish_markers(ids, pos, errors)
         frame = self._acuro.mark_detectors(frame, markers, camera_matrix, distortion)
@@ -110,16 +100,9 @@ class ViewerNode(Node):
         self._camera_to_robot.save_extrinsics()
 
     def _extract_camera_points(self):
-        messages = self.read_topic(
-            topic_name="landmark_poses",
-            max_msgs=1,
-            new_only=True,
-        )
+        _, markers, _, _ = self._read_from_camera()
 
-        _, count, ids, positions, _ = messages[0]
-        if count < 12:
-            print(f"count = {count}")
-            raise Exception("Not enought points seen")
+        count, ids, positions = self._camera_to_robot.extract_camera_points(markers=markers)
 
         ids = ids[:count]
 
@@ -128,3 +111,16 @@ class ViewerNode(Node):
         indices = [id_to_index[id_] for id_ in self._camera_to_robot.IDS]
 
         return positions[indices]
+
+    def _read_from_camera(self):
+        messages = self.read_topic(
+            topic_name="camera_capture",
+            max_msgs=1,
+            new_only=True,
+        )
+
+        if not messages:
+            return
+
+        timestamp, frame, fps = messages[0]
+        return self._acuro.detect(frame)

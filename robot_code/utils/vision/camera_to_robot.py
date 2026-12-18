@@ -102,11 +102,14 @@ class CameraToRobot:
         cov = [a["covariance"] for a in markers]
         return np.array(ids), np.array(pos).T, np.array(cov)
 
-    def _get_positions(self, camera_positions):
+    def _get_positions(self, camera_positions, is_3d = False):
         positions = np.ones(shape=(4, camera_positions.shape[1]))
         positions[:3, :] = camera_positions
         positions = self.camera_extrinsics @ positions
-        return positions[:2, :].T
+        if is_3d:
+            return positions[:3, :].T
+        else:
+            return positions[:2, :].T
 
     def _get_errors(self, cov_camera):
         errors = []
@@ -139,3 +142,8 @@ class CameraToRobot:
     def _get_robot_point_calibration(self):
         offset = np.array([0,self.OFFSET,0],dtype=float)
         return self.POSITIONS_CENTER + offset
+
+    def extract_camera_points(self, markers):
+        ids, camera_positions, _ = self._split_markers(markers)
+        positions = self._get_positions(camera_positions)
+        return len(ids), ids, positions
