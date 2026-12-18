@@ -5,8 +5,8 @@ from main import MAIN_CONFIG_PATH
 
 
 class CameraToRobot:
-    Y_OFFSET = 11
-    X_OFFSET = 1
+    Y_OFFSET = 21
+    X_OFFSET = -1
     POSITIONS_CENTER = np.array(
         [
             [-10.5, 6.5, 0],
