@@ -90,7 +90,7 @@ class CameraToRobot:
         with open(MAIN_CONFIG_PATH, "r") as stream:
             config = yaml.load(stream)
 
-        extrinsics = config.setdefault("camera_extrinsics", {})
+        extrinsics = config["camera"].setdefault("camera_extrinsics", {})
 
         extrinsics.setdefault("R", {}).update({
             "rows": 3,
